@@ -1,4 +1,4 @@
-
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
@@ -56,6 +56,7 @@ public class BooksController : Controller
     // GET: BOOKS/Create
     public IActionResult Create()
     {
+        LoadDropdowns();
         return View();
     }
 
@@ -72,6 +73,7 @@ public class BooksController : Controller
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
+        LoadDropdowns(book.AuthorID, book.GenreID);
         return View(book);
     }
 
@@ -99,6 +101,7 @@ public class BooksController : Controller
             GenreID = book.GenreID
         };
 
+        LoadDropdowns(vm.AuthorID, vm.GenreID);
         return View(vm);
     }
 
@@ -110,7 +113,10 @@ public class BooksController : Controller
             return NotFound();
 
         if (!ModelState.IsValid)
+        {
+            LoadDropdowns(vm.AuthorID, vm.GenreID);
             return View(vm);
+        }
 
         var book = await _context.Book.FindAsync(id);
 
@@ -163,5 +169,16 @@ public class BooksController : Controller
     private bool BookExists(int? id)
     {
         return _context.Book.Any(e => e.ID == id);
+    }
+
+    private void LoadDropdowns(int? authorId = null, int? genreId = null)
+    {
+        ViewData["AuthorID"] = new SelectList(
+            _context.Author.OrderBy(a => a.LastName),
+            "ID", "FullName", authorId);
+
+        ViewData["GenreID"] = new SelectList(
+            _context.Genre.OrderBy(g => g.Name),
+            "ID", "Name", genreId);
     }
 }
