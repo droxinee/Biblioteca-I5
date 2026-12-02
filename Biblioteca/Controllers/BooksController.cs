@@ -21,12 +21,16 @@ public class BooksController : Controller
     // GET: BOOKS
     public async Task<IActionResult> Index(
         string? sortOrder, string? currentFilter,
-        string? searchString, int? pageNumber)
+        string? searchString, int? pageNumber,
+        int? yearFrom, int? yearTo)
     {
         ViewData["CurrentSort"] = sortOrder;
         ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
         ViewData["PriceSortParm"] = sortOrder == "price" ? "price_desc" : "price";
         ViewData["AuthorSortParm"] = sortOrder == "author" ? "author_desc" : "author";
+
+        ViewData["YearFrom"] = yearFrom;
+        ViewData["YearTo"] = yearTo;
 
         if (searchString != null)
             pageNumber = 1;
@@ -35,20 +39,26 @@ public class BooksController : Controller
 
         ViewData["CurrentFilter"] = searchString;
 
-        var books = _context.Book.AsQueryable();
+        var books = _context.Book.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrEmpty(searchString))
             books = books.Where(b => b.Title.Contains(searchString));
 
+        if (yearFrom.HasValue)
+            books = books.Where(b => b.Year >= yearFrom.Value);
+
+        if (yearTo.HasValue)
+            books = books.Where(b => b.Year <= yearTo.Value);
+
         books = sortOrder switch
         {
-            "title" => books.OrderBy(b => b.Title),
-            "title_desc" => books.OrderByDescending(b => b.Title),
-            "price" => books.OrderBy(b => b.Price),
-            "price_desc" => books.OrderByDescending(b => b.Price),
-            "author" => books.OrderBy(b => b.Author!.LastName),
-            "author_desc" => books.OrderByDescending(b => b.Author!.LastName),
-            _ => books.OrderByDescending(b => b.Orders.Count)
+            "title" => books.OrderBy(b => b.Title).ThenBy(b => b.ID),
+            "title_desc" => books.OrderByDescending(b => b.Title).ThenBy(b => b.ID),
+            "price" => books.OrderBy(b => b.Price).ThenBy(b => b.ID),
+            "price_desc" => books.OrderByDescending(b => b.Price).ThenBy(b => b.ID),
+            "author" => books.OrderBy(b => b.Author!.LastName).ThenBy(b => b.ID),
+            "author_desc" => books.OrderByDescending(b => b.Author!.LastName).ThenBy(b => b.ID),
+            _ => books.OrderByDescending(b => b.Orders.Count).ThenBy(b => b.ID)
         };
 
         var rows = books.Select(b => new BookListItem(
