@@ -18,21 +18,48 @@ public class BooksController : Controller
     }
 
     // GET: BOOKS
-    public async Task<IActionResult> Index()
+    // GET: BOOKS
+    public async Task<IActionResult> Index(
+        string? sortOrder, string? currentFilter,
+        string? searchString, int? pageNumber)
     {
-        var sw = Stopwatch.StartNew();
+        ViewData["CurrentSort"] = sortOrder;
+        ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
+        ViewData["PriceSortParm"] = sortOrder == "price" ? "price_desc" : "price";
 
-        var rows = await _context.Book
-            .Select(b => new BookRow(
-                b.ID,
-                b.Title,
-                b.Author!.FirstName + " " + b.Author.LastName,
-                b.Orders.Count))
-            .ToListAsync();
+        if (searchString != null)
+            pageNumber = 1;
+        else
+            searchString = currentFilter;
 
-        _logger.LogInformation("Index: {Ms} ms", sw.ElapsedMilliseconds);
+        ViewData["CurrentFilter"] = searchString;
 
-        return View(rows);
+        var books = _context.Book.AsQueryable();
+
+        if (!string.IsNullOrEmpty(searchString))
+            books = books.Where(b => b.Title.Contains(searchString));
+
+        books = sortOrder switch
+        {
+            "title" => books.OrderBy(b => b.Title),
+            "title_desc" => books.OrderByDescending(b => b.Title),
+            "price" => books.OrderBy(b => b.Price),
+            "price_desc" => books.OrderByDescending(b => b.Price),
+            _ => books.OrderBy(b => b.ID)
+        };
+
+        var rows = books.Select(b => new BookListItem(
+            b.ID,
+            b.Title,
+            b.Author != null ? b.Author.FirstName + " " + b.Author.LastName : "",
+            b.Genre != null ? b.Genre.Name : "",
+            b.Price,
+            b.Orders.Count));
+
+        const int pageSize = 4;
+
+        return View(await PaginatedList<BookListItem>
+            .CreateAsync(rows, pageNumber ?? 1, pageSize));
     }
 
     // GET: BOOKS/Details/5
