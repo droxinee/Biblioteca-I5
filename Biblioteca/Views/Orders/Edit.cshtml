@@ -1,53 +1,53 @@
 @model Biblioteca.Models.Order
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Editare comandă";
 }
 
-<h1>Edit</h1>
+<h1>Editare comandă</h1>
 
-<h4>Order</h4>
-<hr />
 <div class="row">
     <div class="col-md-4">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <form asp-action="Edit"
+              asp-route-id="@Model.OrderID">
+
+            <div asp-validation-summary="All"
+                 class="text-danger"></div>
+
             <input type="hidden" asp-for="OrderID" />
-            <div class="form-group">
-                <label asp-for="CustomerID" class="control-label"></label>
-                <input asp-for="CustomerID" class="form-control" />
-                <span asp-validation-for="CustomerID" class="text-danger"></span>
+
+            <div class="form-group mb-3">
+                <label>Cititor</label>
+                <select asp-for="CustomerID"
+                        class="form-control"
+                        asp-items="ViewBag.CustomerID">
+                </select>
             </div>
-            <div class="form-group">
-                <label asp-for="BookID" class="control-label"></label>
-                <input asp-for="BookID" class="form-control" />
-                <span asp-validation-for="BookID" class="text-danger"></span>
+
+            <div class="form-group mb-3">
+                <label>Carte</label>
+                <select asp-for="BookID"
+                        class="form-control"
+                        asp-items="ViewBag.BookID">
+                </select>
             </div>
-            <div class="form-group">
-                <label asp-for="OrderDate" class="control-label"></label>
-                <input asp-for="OrderDate" class="form-control" />
-                <span asp-validation-for="OrderDate" class="text-danger"></span>
+
+            <div class="form-group mb-3">
+                <label>Data comenzii</label>
+                <input asp-for="OrderDate"
+                       class="form-control" />
+                <span asp-validation-for="OrderDate"
+                      class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="Customer" class="control-label"></label>
-                <input asp-for="Customer" class="form-control" />
-                <span asp-validation-for="Customer" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Book" class="control-label"></label>
-                <input asp-for="Book" class="form-control" />
-                <span asp-validation-for="Book" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
-            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save
+            </button>
         </form>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
+<a asp-action="Index">Înapoi la listă</a>
 
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}

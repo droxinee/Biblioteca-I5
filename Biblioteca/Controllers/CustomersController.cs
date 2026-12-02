@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
@@ -12,138 +11,138 @@ public class CustomersController : Controller
         _context = context;
     }
 
-    // GET: CUSTOMERS
-    public async Task<IActionResult> Index()    
+    // GET: Customers
+    public async Task<IActionResult> Index()
     {
         return View(await _context.Customer.ToListAsync());
     }
 
-    // GET: CUSTOMERS/Details/5
-    public async Task<IActionResult> Details(int? customerid)
+    // GET: Customers/Details/5
+    public async Task<IActionResult> Details(int? id)
     {
-        if (customerid == null)
-        {
+        if (id == null)
             return NotFound();
-        }
 
         var customer = await _context.Customer
-            .FirstOrDefaultAsync(m => m.CustomerID == customerid);
+            .Include(c => c.Orders)
+            .FirstOrDefaultAsync(c => c.CustomerID == id);
+
         if (customer == null)
-        {
             return NotFound();
-        }
 
         return View(customer);
     }
 
-    // GET: CUSTOMERS/Create
+    // GET: Customers/Create
     public IActionResult Create()
     {
         return View();
     }
 
-    // POST: CUSTOMERS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Customers/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("CustomerID,Name,Adress,BirthDate,Orders")] Customer customer)
+    public async Task<IActionResult> Create(
+        [Bind("Name,Adress,BirthDate")] Customer customer)
     {
+        ModelState.Remove(nameof(Customer.Orders));
+
         if (ModelState.IsValid)
         {
             _context.Add(customer);
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
+
         return View(customer);
     }
 
-    // GET: CUSTOMERS/Edit/5
-    public async Task<IActionResult> Edit(int? customerid)
+    // GET: Customers/Edit/5
+    public async Task<IActionResult> Edit(int? id)
     {
-        if (customerid == null)
-        {
+        if (id == null)
             return NotFound();
-        }
 
-        var customer = await _context.Customer.FindAsync(customerid);
+        var customer = await _context.Customer.FindAsync(id);
+
         if (customer == null)
-        {
             return NotFound();
-        }
+
         return View(customer);
     }
 
-    // POST: CUSTOMERS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Customers/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? customerid, [Bind("CustomerID,Name,Adress,BirthDate,Orders")] Customer customer)
+    public async Task<IActionResult> Edit(
+        int? id,
+        [Bind("CustomerID,Name,Adress,BirthDate")] Customer customer)
     {
-        if (customerid != customer.CustomerID)
-        {
+        if (id != customer.CustomerID)
             return NotFound();
-        }
+
+        ModelState.Remove(nameof(Customer.Orders));
 
         if (ModelState.IsValid)
         {
-            try
-            {
-                _context.Update(customer);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!CustomerExists(customer.CustomerID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+            var existing = await _context.Customer.FindAsync(id);
+
+            if (existing == null)
+                return NotFound();
+
+            existing.Name = customer.Name;
+            existing.Adress = customer.Adress;
+            existing.BirthDate = customer.BirthDate;
+
+            await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
+
         return View(customer);
     }
 
-    // GET: CUSTOMERS/Delete/5
-    public async Task<IActionResult> Delete(int? customerid)
+    // GET: Customers/Delete/5
+    public async Task<IActionResult> Delete(int? id)
     {
-        if (customerid == null)
-        {
+        if (id == null)
             return NotFound();
-        }
 
         var customer = await _context.Customer
-            .FirstOrDefaultAsync(m => m.CustomerID == customerid);
+            .FirstOrDefaultAsync(c => c.CustomerID == id);
+
         if (customer == null)
-        {
             return NotFound();
-        }
 
         return View(customer);
     }
 
-    // POST: CUSTOMERS/Delete/5
+    // POST: Customers/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int? customerid)
+    public async Task<IActionResult> DeleteConfirmed(int? id)
     {
-        var customer = await _context.Customer.FindAsync(customerid);
-        if (customer != null)
+        if (id == null)
+            return NotFound();
+
+        var customer = await _context.Customer.FindAsync(id);
+
+        if (customer == null)
+            return NotFound();
+
+        if (await _context.Order.AnyAsync(
+            o => o.CustomerID == id))
         {
-            _context.Customer.Remove(customer);
+            ModelState.AddModelError(
+                "", "Cititorul are comenzi asociate și nu poate fi șters.");
+
+            return View("Delete", customer);
         }
 
+        _context.Customer.Remove(customer);
         await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
-    }
 
-    private bool CustomerExists(int? customerid)
-    {
-        return _context.Customer.Any(e => e.CustomerID == customerid);
+        return RedirectToAction(nameof(Index));
     }
 }
