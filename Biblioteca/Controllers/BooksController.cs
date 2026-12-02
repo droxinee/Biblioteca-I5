@@ -26,6 +26,7 @@ public class BooksController : Controller
         ViewData["CurrentSort"] = sortOrder;
         ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
         ViewData["PriceSortParm"] = sortOrder == "price" ? "price_desc" : "price";
+        ViewData["AuthorSortParm"] = sortOrder == "author" ? "author_desc" : "author";
 
         if (searchString != null)
             pageNumber = 1;
@@ -45,7 +46,9 @@ public class BooksController : Controller
             "title_desc" => books.OrderByDescending(b => b.Title),
             "price" => books.OrderBy(b => b.Price),
             "price_desc" => books.OrderByDescending(b => b.Price),
-            _ => books.OrderBy(b => b.ID)
+            "author" => books.OrderBy(b => b.Author!.LastName),
+            "author_desc" => books.OrderByDescending(b => b.Author!.LastName),
+            _ => books.OrderByDescending(b => b.Orders.Count)
         };
 
         var rows = books.Select(b => new BookListItem(
@@ -56,7 +59,7 @@ public class BooksController : Controller
             b.Price,
             b.Orders.Count));
 
-        const int pageSize = 4;
+        const int pageSize = 7;
 
         return View(await PaginatedList<BookListItem>
             .CreateAsync(rows, pageNumber ?? 1, pageSize));
