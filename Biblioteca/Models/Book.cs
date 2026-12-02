@@ -21,5 +21,7 @@ namespace Biblioteca.Models
 
         public ICollection<Order> Orders { get; set; } = [];
         public ICollection<Publisher> Publishers { get; set; } = [];
+
+        public bool IsFeatured { get; set; }
     }
 }
